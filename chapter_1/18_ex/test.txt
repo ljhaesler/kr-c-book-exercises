@@ -1,0 +1,7 @@
+the quick brown fox jumps over the lazy dog
+  a  an   I	am	at   home       
+	tabs	and    spaces   mixed   together		
+
+			
+internationalization is a long word
+the longest word allowed is abcdefghijklmnopqrstuvwxyzabcdef this line is longer than eighty characters
