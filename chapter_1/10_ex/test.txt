@@ -1,5 +1,0 @@
-this
-is
-a		file that contains
-   whitespace
-   and \backsla\shes\

@@ -9,3 +9,11 @@ the longest word allowed is abcdefghijklmnopqrstuvwxyzabcdef this line is longer
 abc	testing	tabs	here
 these	should	be	aligned
 it	seems	to	work	right
+  	test
+
+
+input                    yours                 fixed
+"ab    c"                ab^I  c$              ab^Ic$
+"            x"          ^I^I^I^Ix$            ^I^Ix$
+"hello world   end"      hello world^Iend$     hello world   end$
+"  \tq"                  "  ^Iq$"              ^Iq$
