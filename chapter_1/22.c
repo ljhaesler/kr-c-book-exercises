@@ -8,45 +8,39 @@
 
 #import <stdio.h>
 
-#define COLUMN 30	// the column at which the line will be `folded`
+#define COLUMN 10	// the column at which the line will be `folded`
+#define MAXLINE 200	// the max size of the buffer. ensure that MAXLINE > COLUMN
+#define TABSTOP 8	// if the `fold` program encounters a tab, it treats it as X columns
 
 /*
- * read a line from stdin
- * store inside char line[]
- * return the length of the line
-*/
-int read_line(char line[], int lim)
-{
-	int i, c;
-
-	for (i = 0; i < lim - 1; ++i) {
-		c = getchar();
-
-		if (c == EOF || c == '\n') break;
-		line[i] = c;
-	}
-
-	if (c == '\n') {
-		line[i] = c;
-		++i;
-	}
-	
-	line[i] = '\0';
-	return i;
-}
-
-/*
- * will search for and return the index value
- * of the first blank character the function
- * comes across, decrementing from a given index value
+ * the most straightforward way of reading from stdin for this
+ * exercise was to use a buffer: main() -> char buf[MAXLINE]
  *
- * e.x. -> from = 100, decrement from line[100]
+ * we write to this buffer one char at a time via getchar()
+ * and keep track of which index we're writing to with `int pos`
+ *
+ * when we write to stdout with printf, we need to be wary that
+ * printf expects the buffer to be null terminated. Basically,
+ * before using printf, we have remember to write a '\0' byte to
+ * the very end of the buffer.
+
+ * we then need to flush this buffer after we've written to stdout
+ * which entails resetting pos to 0. We don't need to reset any of
+ * the values inside the buffer, we just treat it as if it were empty.
+*/
+
+/*
+ * get_last_blank will search for and return the index value
+ * of the first blank character the function
+ * comes across, decrementing from a given place value
+ *
+ * e.x. -> from = 100, decrement from line[99]
  * until a blank character ' ' or '\t' is found.
 */
 int get_last_blank(char line[], int from)
 {
 	int i;
-	for (i = from; i >= 0; --i)
+	for (i = from - 1; i >= 0; --i)
 		if (line[i] == ' ' || line[i] == '\t')
 			break;
 
@@ -65,41 +59,74 @@ int move_to_front(char line[], int from, int to)
 	return j;
 }
 
-void print_to_newline(char line[])
+int find_columns(char line[], int pos)
 {
-	int i = 0;
-	while (line[i] != '\n') putchar(line[i++]);
-	putchar('\n');
+	int columns = 0;
+	for (int i = 0; i < pos; i++) {
+		if (line[i] == '\t') columns += TABSTOP;
+		else columns++;
+	}
+
+	return columns;
 }
 
 int main()
 {
 	int pos = 0;
 	int c;
-	char buf[COLUMN];
+	int columns = 0;
+	char buf[MAXLINE];
 
 	while ((c = getchar()) != EOF) {
+		buf[pos++] = c;
+		if (c == '\t') columns += TABSTOP;
+		else columns++;
+
 		if (c == '\n') {
-			printf("%s\n", buf);
+			buf[pos] = '\0';
+			printf("%s", buf);
 			pos = 0;
+			columns = 0;
 			continue;
 		}
-		
-		if (pos == COLUMN - 1) {
+
+		if (columns > COLUMN) {
+			// note that buf[pos] currently contains nothing
+			// => we must not read from buf[pos]
 			int blank = get_last_blank(buf, pos);
 
 			if (blank == -1) {
-				buf[pos] = '-';
-				printf("%s\n", buf);
-				pos = 0;
+
+				/* there was an issue with this branch
+				 * where if a line was exactly COLUMN characters long,
+				 * ending in a newline, then it would get folded,
+				 * even though it didn't need to be.
+				 * this is because the logic used to apply when
+				 * columns >= COLUMN, and pos/columns were reset to 0.
+				 *
+				 * to prevent this, we need to 'check' if the char
+				 * that follows a string of 10 chars is a newline.
+				 *
+				 * in order to 'check', we can just run the logic
+				 * when columns > COLUMNS instead, which means the
+				 * if (c == '\n') branch can run on that 11th char.
+				 * If it turns out it wasn't a newline, we backtrack
+				 * in this branch => insert the char inside buf[0]
+				*/
+
+				buf[pos - 1] = '\0';
+				printf("%s-\n", buf);
+				pos = 1;
+				columns = 1;
+				buf[0] = c;
 			} else {
-				buf[blank] = '\n';
-				print_to_newline(buf);
-				pos = move_to_front(buf, blank, COLUMN);
+				// print all chars inside the buffer until `blank`
+				for (int i = 0; i < blank; ++i) putchar(buf[i]);
+				putchar('\n');
+
+				pos = move_to_front(buf, blank, pos);
+				columns = find_columns(buf, pos);
 			}
 		}
-		
-		buf[pos] = c;
-		pos++;
 	}
 }
