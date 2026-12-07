@@ -6,107 +6,128 @@
 */
 
 #import <stdio.h>
+#import <stdlib.h>
 
 #define MAXBUF 1000
 
 /*
  * the logic here is important to pin-down:
- * we can consider four states:
- * - inside quotes
+ * we can consider five states:
+ * - inside a string
  * - inside a single line comment
  * - inside a multi line comment
- * - inside nothing
+ * - inside a char (a single character, ex: 'c')
+ * - inside real code
  *
  * only one of these four should be 'active' at a time
  *
- * the 'nothing' state is active by default, and is only exited
+ * the 'code' state is active by default, and is only exited
  * when entering another state.
  *
  * the 'single line' state is activated with a "//", and reverts
- * to 'nothing' when a '\n' is encountered
+ * to 'code' when a '\n' is encountered
  *
  * the 'multi line' state is activated with a "/*", and reverts
- * to 'nothing' when this same string is reversed
+ * to 'code' when this same string is reversed
  *
- * the 'quotes' state is activated with a '"', and reverts to
- * 'nothing' when another '"' is encountered.
+ * the 'string' state is activated with a '"', and reverts to
+ * 'code' when another '"' is encountered.
+ *
+ * the 'char' state is activated with a '\'' and reverts to
+ * 'code' when another '\'' is encountered
+ *
+ * for the 'string' and 'char' state, there is also the question
+ * of escape sequences to take into account:
+ * "\"" should end on the final '"', and not the second.
+ * '\'' should also end on the final ', and not the second.
  *
 */
 
-int flush_buffer(char buf[], int to)
-{
-	buf[to] = '\0';
-	printf("%s", buf);
-	return 0;
-}
 
-/*
- * issues with the current implementation:
- * - if a single line comment occurs on a line
- *   that's only whitespace, the line isn't deleted,
- *   and the whitespace is preserved
- * - this also occurs for multi-line comments
- * - newlines after a single line comment disappear
- * - newlines after a multi-line comment that only spans
- *   one line disappear
- * - nothing prints on EOF, so the last comment encountered
- *   will end the stream
- * - a '"' will enter the program into 'quotes' mode
- * - escaped quotes '\"' aren't handled
-*/
+#define CODE	0
+#define CHAR	1
+#define STRING	2
+#define SINGLE	3
+#define MULTI	4
+
 
 int main()
 {
-	int quotes, single, multi; // three states, 'nothing' is default
-	int pos, q_pos, c;
-	char buf[MAXBUF];
-	char q_buf[MAXBUF];
+	int p, c, state, real_escape;
+	state = real_escape = 0;
 
-	q_pos = pos = quotes = single = multi = 0;
+	p = getchar();
+	
+	if (p == EOF) exit(0);
+	else if (p == '"') state = STRING;
+	else if (p == '\'') state = CHAR;
 
 	while ((c = getchar()) != EOF) {
-		if (quotes == 1) {
-			buf[pos++] = c;
-			if (c == '"')
-				quotes = 0;
-			if (pos == MAXBUF)
-				pos = flush_buffer(buf, pos);
+		switch (state) {
 
-		} else if (single == 1) {
-			if (c == '\n')
-				single = 0;
-
-		} else if (multi == 1) {
-			q_buf[q_pos++] = c;
-			if (q_pos > 1 && c == '/' && q_buf[q_pos-2] == '*') {
-				multi = 0;
-				q_pos = 0;
-			} else if (q_pos == MAXBUF) {
-				q_pos = 1;
-				q_buf[0] = c;
-			}
-
-		} else { // our 'nothing' state
-			buf[pos++] = c;
-			if (pos > 1) {
-				if (c == '*' && buf[pos-2] == '/') {
-					pos = flush_buffer(buf, pos-2);
-					multi = 1;
+			case CODE:
+				if (c == '/' && p == '/') {
+					state = SINGLE;
+					break;
 				}
-				else if (c == '/' && buf[pos-2] == '/') {
-					pos = flush_buffer(buf, pos-2);
-					single = 1;
+				else if (c == '*' && p == '/') {
+					state = MULTI;
+					c = ' ';
+					break;
 				}
-			}
+				else if (c == '"') {
+					state = STRING;
+				}
+				/*
+				 * STRING =/= CHAR
+				 * a string must wait for a '"' to end
+				 * a quote waits for a '\'' instead.
+				*/
+				else if (c == '\'') {
+					state = CHAR;
+				}
 
-			if (c == '"')
-				quotes = 1;
+				putchar(p);
+			break;
 
-			if (pos == MAXBUF) {
-				flush_buffer(buf, pos-1);
-				buf[0] = c;
-				pos = 1;
-			}
+			case STRING:
+				if (c == '"' && !real_escape) {
+					state = CODE;
+				}
+
+				putchar(p);
+			break;
+
+			case CHAR:
+				if (c == '\'' && !real_escape) {
+					state = CODE;
+				}
+
+				putchar(p);
+			break;
+
+
+			case MULTI:
+				if (c == '/' && p == '*') {
+					state = CODE;
+					c = ' ';
+				}
+			break;
+
+			case SINGLE:
+				if (c == '\n') {
+					state = CODE;
+				}
+			break;
+
+
 		}
+
+		if (c == '\\') real_escape = !real_escape;
+		else real_escape = 0;
+
+		p = c;
 	}
+	
+	if (state == CODE || state == STRING || state == CHAR) putchar(p);
 }
