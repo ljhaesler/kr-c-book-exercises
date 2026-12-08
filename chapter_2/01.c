@@ -202,12 +202,12 @@ int main()
 	 *   value represented by these bits, and divide it by 2^23
 	 *
 	 * So, the following value in binary, if we consider it as a float:
-	 * `01101100 01111111 11110111 01101111 = 0x6C7FF76F = 1.8386415e+89`
+	 * `01101100 01111111 11110111 01101111 = 0x6C7FF76F`
 	 * -> a positive number, with an exponent of 2^89
 	 *    and a fraction equal to 8386415 / 2^23
 	 * -> 1.99973857 * 2^89 = 1.2378 * 10^27 (1.2378e+27)
 	 *
-	 * as it stands, this loop only doesn't print the largest float value
+	 * as it stands, this loop doesn't print the largest float value
 	 * it only finds the float with the largest exponent value.
 	 * in order to find the real max float, we have to find a way of
 	 * filling in the fraction bits as well.
