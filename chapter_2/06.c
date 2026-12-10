@@ -100,7 +100,7 @@ unsigned simpler_setbits(unsigned x, int p, int n, unsigned y)
 	 *
 	 * then we just need to OR them together:
 	 * xxxx xxx0 0000 xxxx | 0000 000y yyyy 0000
-	 * xxxx xxxy yyyy yyyy
+	 * xxxx xxxy yyyy xxxx
 	*/
 
 	unsigned mask = ~(~0 << n) << (p+1-n);
