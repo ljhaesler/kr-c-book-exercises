@@ -103,7 +103,7 @@ unsigned simpler_setbits(unsigned x, int p, int n, unsigned y)
 	 * xxxx xxxy yyyy yyyy
 	*/
 
-	unsigned mask = ~(~0 << p) << (p+1-n);
+	unsigned mask = ~(~0 << n) << (p+1-n);
 
 	return (~mask & x) | (mask & (y << (p+1-n)));
 }
