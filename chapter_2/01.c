@@ -4,6 +4,7 @@
  * char, short, int, long, float, both unsigned and signed
 */
 #import <stdio.h>
+#import <math.h>
 
 int main()
 {
@@ -212,29 +213,77 @@ int main()
 	 * in order to find the real max float, we have to find a way of
 	 * filling in the fraction bits as well.
 	 *
+	 * Filling in the fraction bits via decimal values basically involves
+	 * calculating 0.99999... until the 23-bit value can no longer hold
+	 * any more precision
+	 *
+	 * The main feature of a binary fraction is that the leftmost bit
+	 * always represents a decimal fraction of 0.5:
+	 * (1*2^(n-1)) / 2*n = 0.5
+	 * This continues in precision for each extra bit that the binary
+	 * fraction is given in order to encode its value.
+	 * Essentially, for our 23-bit value, each subsequent bit encodes
+	 * half the decimal fraction of the previous one:
+	 * -> 23rd = (1*2^22) / 2*23 = 0.5
+	 *    22nd = (1*2^21) / 2*23 = 0.25
+	 *    21st = (1*2^20) / 2*23 = 0.125
+	 *    etc...
+	 *
+	 * When summed together, and given enough precision, these bits can encode
+	 * pretty much all fractional decimal values between 0 and 1.
+	 * So filling in a 23-bit fraction value is a question of adding
+	 * 0.5, 0.25, 0.125, etc..., until it overflows.
+	 *
+	 * However, our float value operates differently, because it also encodes
+	 * an exponent value. Let's say we have an exponent value of 132. If we consider
+	 * that our fraction bits are empty, we get:
+	 * 1.0 * 2^5 = 32
+	 * In order to raise the value of our leftmost bit to 1, we'd want:
+	 * 1.5 * 2^5 = 48
+	 * And if we wanted our two leftmost bits raised to 1, we'd want:
+	 * 1.75 * 2^5 = 56
+	 * etc...
+	 *
+	 * This pattern applies to all positive exponent values.
+	 * If we want to find the smallest float value, then we wouldn't
+	 * want to raise our fraction bits anyway.
+	 *
 	*/
 
-	float standard_float = 1.0;
+	float standard_float = 1;
 	float prev_standard_float = 0;
 	while (1) {
-		if (standard_float == standard_float * 2.0) {
+		if (standard_float == standard_float * 2) {
+			printf("Max exponent float: %e\n", prev_standard_float);
+			break;
+		} else {
+			prev_standard_float = standard_float;
+			standard_float = standard_float * 2;
+		}
+	}
+
+	float h = standard_float = prev_standard_float;
+
+	while(1) {
+		if (standard_float == standard_float + (h / 2)) {
 			printf("Max float: %e\n", prev_standard_float);
 			break;
 		} else {
 			prev_standard_float = standard_float;
-			standard_float = standard_float * 2.0;
+			standard_float = standard_float + (h / 2);
+			h = h / 2;
 		}
 	}
 
-	standard_float = 1.0;
+	standard_float = 1;
 	prev_standard_float = 0;
 	while (1) {
-		if (standard_float == standard_float / 2.0) {
+		if (standard_float == standard_float / 2) {
 			printf("Min float: %e\n", prev_standard_float);
 			break;
 		} else {
 			prev_standard_float = standard_float;
-			standard_float = standard_float / 2.0;
+			standard_float = standard_float / 2;
 		}
 	}
 
@@ -248,11 +297,24 @@ int main()
 	double prev_standard_double = 0.0;
 	while (1) {
 		if (standard_double == standard_double * 2.0) {
-			printf("Max double: %e\n", prev_standard_double);
+			printf("Max exponent double: %e\n", prev_standard_double);
 			break;
 		} else {
 			prev_standard_double = standard_double;
 			standard_double = standard_double * 2.0;
+		}
+	}
+
+	double d = standard_double = prev_standard_double;
+
+	while(1) {
+		if (standard_double == standard_double + (d / 2)) {
+			printf("Max double: %e\n", prev_standard_double);
+			break;
+		} else {
+			prev_standard_double = standard_double;
+			standard_double = standard_double + (d / 2);
+			d = d / 2;
 		}
 	}
 
@@ -279,6 +341,19 @@ int main()
 		} else {
 			prev_long_double = long_double;
 			long_double = long_double * 2.0;
+		}
+	}
+
+	long double l_d = long_double = prev_long_double;
+
+	while(1) {
+		if (long_double == long_double + (l_d / 2)) {
+			printf("Max double: %Le\n", prev_long_double);
+			break;
+		} else {
+			prev_long_double = long_double;
+			long_double = long_double + (l_d / 2);
+			l_d = l_d / 2;
 		}
 	}
 
