@@ -4,6 +4,8 @@
  * of the int `x` rotated to the right by `n` positions
 */
 
+#import <stdio.h>
+
 unsigned rightrot(unsigned x, int n)
 {
 	/*
@@ -42,10 +44,22 @@ unsigned rightrot(unsigned x, int n)
 	 * (x & mask) << (32 - n)
 	*/
 
-	unsigned rotated = x >> n;
+	int size = 0;
+	int word = 1;
+
+	while (word != 0) {
+		size++;
+		word = word << 1;
+	}
+
 	unsigned mask = ~(~0 << n);
 
+	return (x >> n) | ((x & mask) << (size - n));
+}
 
+int main()
+{
+	unsigned test = rightrot(2048, 4);
 
-	
+	printf("result: %u\n", test);
 }
