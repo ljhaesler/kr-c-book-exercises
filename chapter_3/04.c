@@ -76,7 +76,7 @@ void itoa_2(int n, char s[])
 		s[i++] = hold < 0 ? -hold + '0': hold + '0';
 	} while ((n /= 10) != 0);
 
-	if (sign< 0)
+	if (sign < 0)
 		s[i++] = '-';
 
 	s[i] = '\0';
